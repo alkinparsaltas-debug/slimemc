@@ -21,26 +21,95 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare and Build 3D Mod
+      - name: Configure and Build 3D Mod
+        working-directory: mod
         run: |
-          rm -rf src
-          cp -r mod/src src
-          rm -rf mod
-          if [ -f "settings.gradle" ]; then
-            grep -v "mod" settings.gradle > settings.gradle.tmp && mv settings.gradle.tmp settings.gradle
-          fi
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  maven {
+                      name = 'Fabric'
+                      url = 'https://maven.fabricmc.net/'
+                  }
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          rootProject.name = 'mod'
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2G
+          minecraft_version=26.2
+          loader_version=0.16.10
+          fabric_version=0.+
+          mod_version=1.0.1
+          maven_group=com.slime
+          archives_base_name=slimesocial
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'net.fabricmc.fabric-loom' version '1.15-SNAPSHOT'
+              id 'maven-publish'
+          }
+
+          version = project.mod_version
+          group = project.maven_group
+
+          base {
+              archivesName = project.archives_base_name
+          }
+
+          repositories {
+              maven {
+                  name = 'Mojang'
+                  url = 'https://libraries.minecraft.net/'
+                  metadataSources {
+                      mavenPom()
+                      artifact()
+                  }
+              }
+              maven {
+                  name = 'Fabric'
+                  url = 'https://maven.fabricmc.net/'
+              }
+              mavenCentral()
+          }
+
+          dependencies {
+              minecraft "com.mojang:minecraft:${project.minecraft_version}"
+              implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+              implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+          }
+
+          processResources {
+              inputs.property "version", project.version
+              inputs.property "minecraft_version", project.minecraft_version
+
+              filesMatching("fabric.mod.json") {
+                  expand "version": project.version, "minecraft_version": project.minecraft_version
+              }
+          }
+
+          tasks.withType(JavaCompile).configureEach {
+              it.options.release = 25
+          }
+
+          java {
+              withSourcesJar()
+              sourceCompatibility = JavaVersion.VERSION_25
+              targetCompatibility = JavaVersion.VERSION_25
+          }
+          EOF
+
+          gradle build --no-daemon
           rm -f build/libs/*-sources.jar build/libs/*-dev.jar
           MAIN_JAR=$(ls -S build/libs/*.jar | head -n 1)
-          cp "$MAIN_JAR" slimesocial.1.0.1.jar
+          cp "$MAIN_JAR" build/libs/slimesocial.1.0.1.jar
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: SlimeClient-3D-Mod
-          path: slimesocial.1.0.1.jar
+          path: mod/build/libs/slimesocial.1.0.1.jar
