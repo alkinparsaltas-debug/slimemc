@@ -20,7 +20,12 @@ public class DepthButton extends Button {
     private long pressAt = Long.MIN_VALUE;
 
     public DepthButton(int x, int y, int w, int h, Component msg, OnPress p, boolean primary, boolean pill) {
-        super(x, y, w, h, msg, p, DEFAULT_NARRATION);
+        super(x, y, w, h, msg, btn -> {
+            if (btn instanceof DepthButton db) {
+                db.pressAt = System.currentTimeMillis();
+            }
+            p.onPress(btn);
+        }, DEFAULT_NARRATION);
         this.primary = primary;
         this.pill = pill;
     }
@@ -30,12 +35,6 @@ public class DepthButton extends Button {
     }
     static DepthButton pill(Component m, int x, int y, int w, int h, OnPress p) {
         return new DepthButton(x, y, w, h, m, p, false, true);
-    }
-
-    @Override
-    public void onClick(double mx, double my) {
-        pressAt = System.currentTimeMillis();
-        super.onClick(mx, my);
     }
 
     @Override
@@ -84,21 +83,15 @@ class TabButton extends Button {
 
 class ToggleCard extends DepthButton {
     private final String label;
-    private final Runnable toggle;
     private final BooleanSupplier state;
 
     ToggleCard(String label, int x, int y, int w, Runnable toggle, BooleanSupplier state) {
-        super(x, y, w, 24, Component.empty(), b -> {}, false, false);
+        super(x, y, w, 24, Component.empty(), b -> {
+            toggle.run();
+            SlimeConfig.get().save();
+        }, false, false);
         this.label = label;
-        this.toggle = toggle;
         this.state = state;
-    }
-
-    @Override
-    public void onClick(double mx, double my) {
-        super.onClick(mx, my);
-        toggle.run();
-        SlimeConfig.get().save();
     }
 
     @Override
