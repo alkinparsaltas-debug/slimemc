@@ -41,8 +41,8 @@ public class SlimeMenuScreen extends Screen {
         int centerX = this.width / 2;
         boolean inWorld = Minecraft.getInstance().level != null;
 
-        cardW = Math.min(340, this.width - 32);
-        cardH = Math.min(196, this.height - 28);
+        cardW = Math.min(350, this.width - 32);
+        cardH = Math.min(204, this.height - 24);
         cardX = (this.width - cardW) / 2;
         cardY = (this.height - cardH) / 2;
 
@@ -66,19 +66,19 @@ public class SlimeMenuScreen extends Screen {
                 int pad = 18;
                 int innerW = cardW - pad * 2;
                 int bx = cardX + pad;
-                int y1 = cardY + 98;
-                int y2 = cardY + 128;
-                int y3 = cardY + 154;
+                int y1 = cardY + 104;
+                int y2 = cardY + 135;
+                int y3 = cardY + 162;
 
                 if (!inWorld) {
-                    ws.add(DepthButton.solid(Component.literal("▶  Sunucuya Bağlan"),
-                            bx, y1, innerW, 24, b -> connectToServer(SERVER_IP)));
+                    ws.add(DepthButton.solid(Component.literal("▶  SUNUCUYA BAĞLAN"),
+                            bx, y1, innerW, 25, b -> connectToServer(SERVER_IP)));
 
                     int halfW = (innerW - 8) / 2;
                     ws.add(DepthButton.pill(Component.literal("Tek Oyunculu"),
-                            bx, y2, halfW, 20, b -> Minecraft.getInstance().setScreen(new SelectWorldScreen(this))));
+                            bx, y2, halfW, 21, b -> Minecraft.getInstance().setScreen(new SelectWorldScreen(this))));
                     ws.add(DepthButton.pill(Component.literal("Ayarlar"),
-                            bx + halfW + 8, y2, innerW - halfW - 8, 20, b -> openOptions()));
+                            bx + halfW + 8, y2, innerW - halfW - 8, 21, b -> openOptions()));
 
                     int thirdW = (innerW - 12) / 3;
                     ws.add(DepthButton.pill(Component.literal("HUD Ayarları"),
@@ -89,13 +89,13 @@ public class SlimeMenuScreen extends Screen {
                             bx + (thirdW + 6) * 2, y3, innerW - (thirdW + 6) * 2, 20, b -> Minecraft.getInstance().stop()));
                 } else {
                     ws.add(DepthButton.solid(Component.literal("Oyuna Dön"),
-                            bx, y1, innerW, 24, b -> this.onClose()));
+                            bx, y1, innerW, 25, b -> this.onClose()));
 
                     int halfW = (innerW - 8) / 2;
                     ws.add(DepthButton.pill(Component.literal("HUD Ayarları"),
-                            bx, y2, halfW, 20, b -> go(Tab.HUD)));
+                            bx, y2, halfW, 21, b -> go(Tab.HUD)));
                     ws.add(DepthButton.pill(Component.literal("Köyleri Keşfet"),
-                            bx + halfW + 8, y2, innerW - halfW - 8, 20, b -> go(Tab.VILLAGES)));
+                            bx + halfW + 8, y2, innerW - halfW - 8, 21, b -> go(Tab.VILLAGES)));
 
                     ws.add(DepthButton.pill(Component.literal("Hakkında"),
                             bx, y3, innerW, 20, b -> go(Tab.ABOUT)));
@@ -155,6 +155,7 @@ public class SlimeMenuScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         ServerAddress addr = ServerAddress.parseString(ip);
         ServerData data = new ServerData("SlimeTowny", ip, ServerData.Type.OTHER);
+
         for (Method m : ConnectScreen.class.getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
             if (Modifier.isStatic(m.getModifiers())
@@ -165,18 +166,16 @@ public class SlimeMenuScreen extends Screen {
                     && p[3] == ServerData.class) {
                 try {
                     m.setAccessible(true);
-                    if (p.length == 6) {
-                        m.invoke(null, this, mc, addr, data, false, null);
-                        return;
+                    Object[] args = new Object[p.length];
+                    args[0] = this;
+                    args[1] = mc;
+                    args[2] = addr;
+                    args[3] = data;
+                    for (int i = 4; i < p.length; i++) {
+                        args[i] = (p[i] == boolean.class) ? Boolean.FALSE : null;
                     }
-                    if (p.length == 5) {
-                        m.invoke(null, this, mc, addr, data, false);
-                        return;
-                    }
-                    if (p.length == 4) {
-                        m.invoke(null, this, mc, addr, data);
-                        return;
-                    }
+                    m.invoke(null, args);
+                    return;
                 } catch (Exception ignored) {}
             }
         }
@@ -233,15 +232,15 @@ public class SlimeMenuScreen extends Screen {
     }
 
     private void renderBackdrop(GuiGraphics g, long now) {
-        g.fill(0, 0, this.width, this.height, 0xFF0A0D10);
+        g.fill(0, 0, this.width, this.height, 0xFF090D12);
 
-        int glowH = this.height / 2;
+        int glowH = (int) (this.height * 0.6);
         for (int i = 0; i < glowH; i += 2) {
             double k = 1.0 - (i / (double) glowH);
-            g.fill(0, i, this.width, i + 2, SlimeTheme.withAlpha(0xFF173822, k * 0.38));
+            g.fill(0, i, this.width, i + 2, SlimeTheme.withAlpha(0xFF194228, k * 0.42));
         }
 
-        int gridCol = SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.045);
+        int gridCol = SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.05);
         for (int gx = 0; gx < this.width; gx += 32) {
             g.fill(gx, 0, gx + 1, this.height, gridCol);
         }
@@ -249,12 +248,12 @@ public class SlimeMenuScreen extends Screen {
             g.fill(0, gy, this.width, gy + 1, gridCol);
         }
 
-        for (int i = 0; i < 14; i++) {
-            double speed = 0.018 + (i % 4) * 0.006;
-            int px = (int) ((i * 97 + (now * speed * 0.4)) % Math.max(1, this.width));
+        for (int i = 0; i < 16; i++) {
+            double speed = 0.02 + (i % 4) * 0.006;
+            int px = (int) ((i * 97 + (now * speed * 0.35)) % Math.max(1, this.width));
             int py = (int) (this.height - ((now * speed + i * 53) % Math.max(1, this.height)));
             int size = (i % 3 == 0) ? 3 : 2;
-            g.fill(px, py, px + size, py + size, SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.22));
+            g.fill(px, py, px + size, py + size, SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.25));
         }
     }
 
@@ -267,18 +266,25 @@ public class SlimeMenuScreen extends Screen {
         int cx = cardX;
         int cy = cardY + dy;
 
-        DepthPanel.panel(g, cx, cy, cardW, cardH, 6, 5,
-                SlimeTheme.withAlpha(0xFF141A20, 0.96), 0xFF080B0E, 0.35);
-        DepthPanel.outline(g, cx, cy, cardW, cardH, 1,
-                SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.22 + 0.12 * pulse));
+        // 3D derinlikli ana kart
+        DepthPanel.panel(g, cx, cy, cardW, cardH, 8, 7,
+                SlimeTheme.withAlpha(0xFF141B22, 0.97), 0xFF070A0D, 0.45);
 
-        g.fill(cx + 24, cy, cx + cardW - 24, cy + 2,
-                SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.75 + 0.25 * pulse));
+        // Üst neon yeşil ışık şeridi
+        g.fill(cx + 28, cy, cx + cardW - 28, cy + 2,
+                SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.8 + 0.2 * pulse));
 
-        DepthPanel.roundRect(g, cx + cardW - 44, cy + 10, 32, 14, 4, SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.16));
+        // Sağ üst 26.2 sürüm rozeti
+        DepthPanel.roundRect(g, cx + cardW - 44, cy + 10, 32, 14, 4, SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.18));
         g.drawCenteredString(this.font, Component.literal("26.2"), cx + cardW - 28, cy + 13, SlimeTheme.ACCENT);
 
-        int iconY = cy + 12 + (int) Math.round(Math.sin(pulse * Math.PI) * -2);
+        // 3D kaide üzerinde yüzen Slime bloğu
+        int pedW = 36;
+        int pedX = this.width / 2 - pedW / 2;
+        int pedY = cy + 10;
+        DepthPanel.panel(g, pedX, pedY, pedW, 30, 6, 4, 0xFF0E1419, 0xFF06090C, 0.3);
+
+        int iconY = pedY + 3 + (int) Math.round(Math.sin(pulse * Math.PI) * -2);
         g.pose().pushMatrix();
         g.pose().translate(this.width / 2f - 12f, iconY);
         g.pose().scale(1.5f, 1.5f);
@@ -286,21 +292,21 @@ public class SlimeMenuScreen extends Screen {
         g.pose().popMatrix();
 
         g.drawCenteredString(this.font, Component.literal("SLIME CLIENT"),
-                this.width / 2, cy + 41, SlimeTheme.INK);
+                this.width / 2, cy + 45, SlimeTheme.INK);
         g.drawCenteredString(this.font, Component.literal("Özel PvP & Towny İstemcisi"),
-                this.width / 2, cy + 54, SlimeTheme.MUTED);
+                this.width / 2, cy + 57, SlimeTheme.MUTED);
 
+        // Sunucu durum kapsülü
         int pillW = cardW - 36;
         int pillX = cx + 18;
-        int pillY = cy + 69;
-        DepthPanel.roundRect(g, pillX, pillY, pillW, 20, 4, 0xFF0D1216);
-        DepthPanel.outline(g, pillX, pillY, pillW, 20, 1, SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.25));
+        int pillY = cy + 73;
+        DepthPanel.panel(g, pillX, pillY, pillW, 22, 5, 3, 0xFF0C1116, 0xFF06080B, 0.2);
 
         int dotCol = SlimeTheme.withAlpha(SlimeTheme.ACCENT, 0.65 + 0.35 * pulse);
-        DepthPanel.roundRect(g, pillX + 10, pillY + 7, 6, 6, 3, dotCol);
-        g.drawString(this.font, Component.literal(SERVER_IP), pillX + 22, pillY + 6, SlimeTheme.INK, false);
+        DepthPanel.roundRect(g, pillX + 10, pillY + 8, 6, 6, 3, dotCol);
+        g.drawString(this.font, Component.literal(SERVER_IP), pillX + 22, pillY + 7, SlimeTheme.INK, false);
         g.drawString(this.font, Component.literal("HAZIR"),
-                pillX + pillW - 10 - this.font.width("HAZIR"), pillY + 6, SlimeTheme.ACCENT, false);
+                pillX + pillW - 10 - this.font.width("HAZIR"), pillY + 7, SlimeTheme.ACCENT, false);
     }
 
     private void renderAbout(GuiGraphics g, int top, long now) {
