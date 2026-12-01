@@ -21,15 +21,26 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Mod
-        working-directory: mod
+      - name: Prepare and Build 3D Mod
         run: |
-          gradle build --no-daemon
-          rm -f build/libs/*-sources.jar
-          mv build/libs/*.jar build/libs/slimesocial.1.0.1.jar
+          rm -rf src
+          cp -r mod/src src
+          rm -rf mod
+          if [ -f "settings.gradle" ]; then
+            grep -v "mod" settings.gradle > settings.gradle.tmp && mv settings.gradle.tmp settings.gradle
+          fi
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew build --no-daemon
+          else
+            gradle build --no-daemon
+          fi
+          rm -f build/libs/*-sources.jar build/libs/*-dev.jar
+          MAIN_JAR=$(ls -S build/libs/*.jar | head -n 1)
+          cp "$MAIN_JAR" slimesocial.1.0.1.jar
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: SlimeClient-3D-Mod
-          path: mod/build/libs/slimesocial.1.0.1.jar
+          path: slimesocial.1.0.1.jar
